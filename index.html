@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Evolutionary Agent Stack</title>
+<style>
+  :root{
+    --bg:#08111f;
+    --panel:#0f1b2d;
+    --panel2:#12243b;
+    --text:#e9f1ff;
+    --muted:#8ea2bd;
+    --line:#2e4565;
+    --cyan:#55d6ff;
+    --green:#6df0a8;
+    --amber:#ffcf67;
+    --violet:#a68cff;
+    --red:#ff7b88;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(85,214,255,.08), transparent 28%),
+      radial-gradient(circle at 85% 20%, rgba(166,140,255,.08), transparent 30%),
+      var(--bg);
+    color:var(--text);
+    overflow-x:hidden;
+  }
+  .wrap{max-width:1500px;margin:auto;padding:28px}
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
+    margin-bottom:22px;
+  }
+  h1{margin:0;font-size:clamp(28px,4vw,54px);letter-spacing:-.04em}
+  .subtitle{color:var(--muted);margin-top:8px}
+  .status{
+    display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid #24415e;
+    background:rgba(15,27,45,.76);border-radius:999px;color:var(--green);white-space:nowrap
+  }
+  .dot{width:10px;height:10px;background:var(--green);border-radius:50%;box-shadow:0 0 16px var(--green);animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{transform:scale(1.5);opacity:.55}}
+
+  .grid{display:grid;grid-template-columns:1.1fr 2fr 1.1fr;gap:16px}
+  .panel{
+    background:linear-gradient(180deg,rgba(18,36,59,.92),rgba(11,22,38,.92));
+    border:1px solid #203854;border-radius:18px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.18)
+  }
+  .panel h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#a9bdd7;margin:0 0 14px}
+  .metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .metric{padding:14px;border:1px solid #243f5f;background:#0c192a;border-radius:14px}
+  .metric b{display:block;font-size:26px;margin-bottom:5px}
+  .metric span{color:var(--muted);font-size:12px}
+  .wide{grid-column:1/-1}
+
+  .agent-stage{position:relative;min-height:510px;overflow:hidden}
+  .agent-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;position:relative;z-index:2}
+  .agent{
+    min-height:132px;border:1px solid #294663;border-radius:16px;padding:14px;
+    background:linear-gradient(180deg,#10223a,#0d1a2d);position:relative;overflow:hidden
+  }
+  .agent:before{
+    content:"";position:absolute;inset:-40% auto auto -20%;width:130px;height:130px;
+    background:radial-gradient(circle,rgba(85,214,255,.16),transparent 65%);
+    animation:drift 4s ease-in-out infinite alternate
+  }
+  @keyframes drift{to{transform:translate(60px,28px)}}
+  .agent .top{display:flex;justify-content:space-between;align-items:center}
+  .agent .name{font-weight:700}
+  .badge{font-size:11px;padding:4px 8px;border-radius:999px;background:#122d43;color:var(--cyan);border:1px solid #28516d}
+  .bar{height:8px;background:#091522;border-radius:999px;overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,var(--cyan),var(--green));animation:load 3.2s ease-in-out infinite alternate}
+  @keyframes load{from{width:15%}to{width:var(--p)}}
+  .small{font-size:12px;color:var(--muted);margin-top:10px}
+  .connector{
+    position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);
+    width:76%;height:52%;border:1px dashed rgba(85,214,255,.22);border-radius:50%;
+    animation:rotate 18s linear infinite;z-index:1
+  }
+  @keyframes rotate{to{transform:translate(-50%,-50%) rotate(360deg)}}
+  .hub{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:126px;height:126px;border-radius:50%;display:grid;place-items:center;text-align:center;
+    border:1px solid #2f5978;background:#0c1e32;box-shadow:0 0 50px rgba(85,214,255,.12);
+    z-index:3
+  }
+  .hub strong{font-size:22px;color:var(--cyan)}
+  .hub span{font-size:11px;color:var(--muted)}
+  .packet{
+    position:absolute;width:10px;height:10px;border-radius:50%;background:var(--cyan);
+    box-shadow:0 0 16px var(--cyan);z-index:4;animation:packet 5s linear infinite
+  }
+  .p1{left:8%;top:18%;animation-delay:0s}
+  .p2{left:80%;top:20%;animation-delay:1.5s;background:var(--green);box-shadow:0 0 16px var(--green)}
+  .p3{left:15%;top:80%;animation-delay:3s;background:var(--violet);box-shadow:0 0 16px var(--violet)}
+  @keyframes packet{
+    0%{transform:translate(0,0);opacity:0}
+    15%{opacity:1}
+    50%{transform:translate(360px,170px)}
+    85%{opacity:1}
+    100%{transform:translate(0,0);opacity:0}
+  }
+
+  .timeline{display:flex;gap:8px;flex-wrap:wrap}
+  .step{
+    flex:1 1 120px;padding:12px;border-radius:12px;background:#0b1828;border:1px solid #263f5b;
+    text-align:center;font-size:12px;position:relative
+  }
+  .step.active{border-color:var(--cyan);box-shadow:0 0 20px rgba(85,214,255,.11)}
+  .step.active:after{content:"";position:absolute;left:10px;right:10px;bottom:5px;height:2px;background:var(--cyan);animation:sweep 2.6s infinite}
+  @keyframes sweep{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+
+  .log{height:260px;overflow:hidden;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.7}
+  .log-line{opacity:0;animation:show 9s infinite}
+  .log-line:nth-child(2){animation-delay:1.2s}.log-line:nth-child(3){animation-delay:2.4s}
+  .log-line:nth-child(4){animation-delay:3.6s}.log-line:nth-child(5){animation-delay:4.8s}
+  .log-line:nth-child(6){animation-delay:6s}
+  @keyframes show{0%,10%{opacity:0;transform:translateY(8px)}15%,80%{opacity:1;transform:none}100%{opacity:0}}
+  .ok{color:var(--green)} .warn{color:var(--amber)} .info{color:var(--cyan)}
+
+  .fitness{display:grid;gap:10px}
+  .score{display:grid;grid-template-columns:105px 1fr 38px;align-items:center;gap:10px;font-size:12px}
+  .score-track{height:8px;background:#091522;border-radius:999px;overflow:hidden}
+  .score-track i{height:100%;display:block;width:var(--s);background:linear-gradient(90deg,var(--violet),var(--cyan));animation:score 4s ease-in-out infinite alternate}
+  @keyframes score{from{width:45%}to{width:var(--s)}}
+
+  .memory-vault{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .vault{
+    padding:12px;border-radius:12px;background:#0c192a;border:1px solid #243f5f;
+    display:flex;align-items:center;gap:10px;font-size:12px
+  }
+  .cube{width:22px;height:22px;border:2px solid var(--violet);transform:rotate(45deg);animation:cube 3s ease-in-out infinite}
+  @keyframes cube{50%{transform:rotate(225deg) scale(1.15)}}
+
+  footer{margin-top:16px;color:var(--muted);font-size:12px;text-align:center}
+  @media (max-width:1050px){.grid{grid-template-columns:1fr}.agent-stage{min-height:620px}.agent-grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:620px){.wrap{padding:14px}.agent-grid{grid-template-columns:1fr}.hub,.connector,.packet{display:none}.metric-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>The Evolutionary Agent Stack</h1>
+      <div class="subtitle">MCP-driven agents that recover, remember, verify, and expand capability.</div>
+    </div>
+    <div class="status"><span class="dot"></span> System evolving</div>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>System Health</h2>
+      <div class="metric-row">
+        <div class="metric"><b id="activeAgents">6</b><span>Active agents</span></div>
+        <div class="metric"><b id="toolCalls">128</b><span>MCP calls</span></div>
+        <div class="metric"><b id="recovery">97%</b><span>Recovery rate</span></div>
+      </div>
+
+      <h2 style="margin-top:22px">Persistent Memory</h2>
+      <div class="memory-vault">
+        <div class="vault"><span class="cube"></span>Browser profiles</div>
+        <div class="vault"><span class="cube"></span>Checkpoints</div>
+        <div class="vault"><span class="cube"></span>Prompts</div>
+        <div class="vault"><span class="cube"></span>Artifacts</div>
+      </div>
+
+      <h2 style="margin-top:22px">Fitness Function</h2>
+      <div class="fitness">
+        <div class="score"><span>Completion</span><div class="score-track"><i style="--s:96%"></i></div><b>96</b></div>
+        <div class="score"><span>Accuracy</span><div class="score-track"><i style="--s:92%"></i></div><b>92</b></div>
+        <div class="score"><span>Visual quality</span><div class="score-track"><i style="--s:88%"></i></div><b>88</b></div>
+        <div class="score"><span>Cost control</span><div class="score-track"><i style="--s:84%"></i></div><b>84</b></div>
+        <div class="score"><span>Safety</span><div class="score-track"><i style="--s:99%"></i></div><b>99</b></div>
+      </div>
+    </section>
+
+    <section class="panel agent-stage">
+      <h2>Agent Network</h2>
+      <div class="connector"></div>
+      <div class="hub"><div><strong>MCP</strong><br><span>shared capability layer</span></div></div>
+      <span class="packet p1"></span><span class="packet p2"></span><span class="packet p3"></span>
+
+      <div class="agent-grid">
+        <div class="agent"><div class="top"><span class="name">Watchdog</span><span class="badge">alive</span></div><div class="bar"><i style="--p:91%"></i></div><div class="small">Keeps sessions active and captures screen state.</div></div>
+        <div class="agent"><div class="top"><span class="name">Research Agent</span><span class="badge">searching</span></div><div class="bar"><i style="--p:78%"></i></div><div class="small">Finds source material and verifies evidence.</div></div>
+        <div class="agent"><div class="top"><span class="name">Image Agent</span><span class="badge">rendering</span></div><div class="bar"><i style="--p:86%"></i></div><div class="small">Creates and scores visual assets.</div></div>
+        <div class="agent"><div class="top"><span class="name">Video Agent</span><span class="badge">generating</span></div><div class="bar"><i style="--p:82%"></i></div><div class="small">Builds scenes and switches providers on failure.</div></div>
+        <div class="agent"><div class="top"><span class="name">Training Agent</span><span class="badge">epoch 17</span></div><div class="bar"><i style="--p:73%"></i></div><div class="small">Monitors training and preserves checkpoints.</div></div>
+        <div class="agent"><div class="top"><span class="name">Verifier Agent</span><span class="badge">reviewing</span></div><div class="bar"><i style="--p:95%"></i></div><div class="small">Approves only artifacts that pass the fitness gate.</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Live Evolution Log</h2>
+      <div class="log">
+        <div class="log-line info">[observe] Video provider session expired.</div>
+        <div class="log-line warn">[adapt] Switching from primary renderer to fallback.</div>
+        <div class="log-line ok">[recover] Browser profile restored from vault.</div>
+        <div class="log-line info">[verify] Output scored 88/100 visual quality.</div>
+        <div class="log-line ok">[save] Artifact and prompt lineage preserved.</div>
+        <div class="log-line ok">[promote] New fallback path added to MCP capability.</div>
+      </div>
+
+      <h2 style="margin-top:16px">Current Mutation</h2>
+      <div class="metric">
+        <b style="font-size:18px;color:var(--amber)">Renderer fallback v3</b>
+        <span>Provider failure now triggers automatic session recovery, artifact validation, and retry.</span>
+      </div>
+    </section>
+
+    <section class="panel wide">
+      <h2>Observe -> Decide -> Act -> Verify -> Save -> Adapt</h2>
+      <div class="timeline">
+        <div class="step active">Observe</div>
+        <div class="step">Decide</div>
+        <div class="step">Act</div>
+        <div class="step">Verify</div>
+        <div class="step">Save</div>
+        <div class="step">Adapt</div>
+      </div>
+    </section>
+  </div>
+
+  <footer>Recover. Remember. Adapt. - The goal is not one perfect agent, but a system that improves through reusable capability.</footer>
+</div>
+
+<script>
+  const steps = [...document.querySelectorAll('.step')];
+  let stepIndex = 0;
+  setInterval(() => {
+    steps.forEach(s => s.classList.remove('active'));
+    stepIndex = (stepIndex + 1) % steps.length;
+    steps[stepIndex].classList.add('active');
+  }, 1600);
+
+  let calls = 128;
+  setInterval(() => {
+    calls += Math.floor(Math.random()*4)+1;
+    document.getElementById('toolCalls').textContent = calls;
+    document.getElementById('recovery').textContent = (96 + Math.random()*2).toFixed(1) + '%';
+  }, 2200);
+</script>
+</body>
+</html>
